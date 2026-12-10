@@ -61,6 +61,7 @@ It exposes:
 - `accessParts()`
 - `avatarMenuParts()`
 - `boardHeaderParts()`
+- `boardLayoutParts()`
 - `messagesParts()`
 - `messageParts(message)`
 - `fontSettingsParts()`
@@ -414,6 +415,47 @@ data-thread-id
 ```
 
 ## Persistent And Board Headers
+
+### Hlubina selector audit (2026-12-10)
+
+[Trendspotter's Hlubina stylesheet](https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara.user.css)
+(inspected version 1.43.0) supplied useful selector leads. These were checked
+against the native `nepotrebny_pokus` page through the existing headed gateway;
+Hlubina itself was not installed or executed. The page loaded normally after
+an earlier transient Cloudflare challenge.
+
+Confirmed native surfaces:
+
+| Hook | Live observation / Kapyguts mapping |
+| --- | --- |
+| `html[data-ui-mode]` | `standard`, independently of `data-theme='traditional'`; exposed as `pageChromeParts().uiMode` and `inspect().pageChrome.uiMode` |
+| `header[data-drawer-bar='header']` | Native global header; `pageChromeParts().headerDrawerBar` |
+| `.title-row[data-drawer-bar='sticky']` | Club title toolbar; `boardHeaderParts().stickyTitleRow` |
+| `.plain-board-layout` | `boardLayoutParts().layout` |
+| `.plain-board-main` | `boardLayoutParts().main` |
+| `.plain-board-main .side-scope` | `boardLayoutParts().sideScope` |
+| `.board-toolbar` | `boardLayoutParts().toolbar` |
+| `.board-toolbar form[role='search'][aria-label='Hledat v klubu']` | `boardLayoutParts().searchForm` |
+
+The search forms also carried `.bsf-pill`, but two such forms were present.
+Use the labeled search form instead of selecting the first generic pill.
+The old board-qualified title selectors still matched this live page. A
+fallback now resolves the sticky row's title link/actions if it is relocated
+outside the board header; that fallback is fixture-tested, not a claim that
+relocation happened during this audit. The selector coach recognizes the new
+layout, toolbar, search, and sticky-row surfaces.
+
+UI mode is returned verbatim (or an empty string when absent). Only
+`standard` was live-observed; `legacy` is a stylesheet lead, not a verified
+live contract. Feature modules should explicitly detect the mode they support
+and tolerate missing layout nodes.
+
+Hlubina's `.hbx-*`, `data-hbx` attributes and `--hb-*` variables belong to its
+own add-on/presentation layer and are not mapped as native Kapybara elements.
+Its `.saved-posts`, `.my-images`, `.notifications-page`, `.help-wiki` and
+`.topic-sidebar` references remain candidates for a separate live page audit.
+No skin rules were copied: Hlubina intentionally changes layout, clipping,
+scrolling and visibility, so those rules cannot establish native behavior.
 
 ### Post menus and mobile navigation recheck (2026-11-17)
 

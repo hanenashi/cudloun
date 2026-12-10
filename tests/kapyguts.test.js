@@ -70,9 +70,33 @@ test("reaction picker state belongs only to the expanded post trigger", () => {
   assert.equal(guts.reactionParts(null, scope).options.length, 0);
 });
 
+test("drawer title fallback survives relocation and absent board layout", () => {
+  const guts = loadModule();
+  const title = node();
+  const actions = node();
+  const sticky = node({ one: { "a.title-link": title, ".title-actions": actions } });
+  const scope = node({ one: { [guts.selectors.boardStickyTitleRow]: sticky } });
+  const parts = guts.boardHeaderParts(scope);
+  assert.equal(parts.header, null);
+  assert.equal(parts.titleRow, sticky);
+  assert.equal(parts.titleLink, title);
+  assert.equal(parts.actions, actions);
+  assert.equal(guts.boardLayoutParts(scope).layout, null);
+});
+
+test("UI mode is independent of palette and preserves unknown modes", () => {
+  const guts = loadModule();
+  for (const mode of ["standard", "legacy", "future"] ) {
+    const scope = node();
+    scope.documentElement = node({ attrs: { "data-ui-mode": mode, "data-theme": "dark" } });
+    assert.equal(guts.pageChromeParts(scope).uiMode, mode);
+  }
+  assert.equal(guts.pageChromeParts(node()).uiMode, "");
+});
+
 test("Kapyguts recognizes the native font test route", () => {
   const kapyguts = loadModule();
-  assert.equal(kapyguts.version, "0.6.8");
+  assert.equal(kapyguts.version, "0.6.9");
   assert.equal(kapyguts.route().type, "font-settings");
   assert.equal(kapyguts.selectors.nativeFontSettingsLink, "a[role='menuitem'][href='/test/fonts']");
 });

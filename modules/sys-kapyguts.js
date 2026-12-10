@@ -3,7 +3,7 @@
   "use strict";
 
   const root = window.Cudloun || null;
-  const VERSION = "0.6.8";
+  const VERSION = "0.6.9";
   const COLOR_TOKEN_KEYS = [
     "page-bg", "bg", "header-bg", "bg-paper", "primary", "primary-text",
     "primary-contrast", "text-primary", "info", "unread-bg", "stripe",
@@ -44,6 +44,13 @@
     nativeFontSettingsLink: "a[role='menuitem'][href='/test/fonts']",
     nativePostDisplayLink: "a[role='menuitem'][href='/test/posts']",
     boardHeader: "header.board-header",
+    headerDrawerBar: "header[data-drawer-bar='header']",
+    boardStickyTitleRow: ".title-row[data-drawer-bar='sticky']",
+    boardLayout: ".plain-board-layout",
+    boardMain: ".plain-board-main",
+    boardSideScope: ".plain-board-main .side-scope",
+    boardToolbar: ".board-toolbar",
+    boardSearchForm: ".board-toolbar form[role='search'][aria-label='Hledat v klubu']",
     boardTitleRow: ".board-header .title-row",
     boardTitleLink: ".board-header .title-link",
     boardTitleActions: ".board-header .title-row .title-actions",
@@ -245,6 +252,12 @@
     rule("board title link", SELECTORS.boardTitleLink, SELECTORS.boardTitleLink),
     rule("board title row", SELECTORS.boardTitleRow, SELECTORS.boardTitleRow),
     rule("board header", SELECTORS.boardHeader, SELECTORS.boardHeader),
+    rule("sticky club title row", SELECTORS.boardStickyTitleRow, SELECTORS.boardStickyTitleRow),
+    rule("club search form", SELECTORS.boardSearchForm, SELECTORS.boardSearchForm),
+    rule("board toolbar", SELECTORS.boardToolbar, SELECTORS.boardToolbar),
+    rule("board side-thread scope", SELECTORS.boardSideScope, SELECTORS.boardSideScope),
+    rule("board main column", SELECTORS.boardMain, SELECTORS.boardMain),
+    rule("board layout", SELECTORS.boardLayout, SELECTORS.boardLayout),
     rule("board new-post launcher", SELECTORS.boardNewPostButton, SELECTORS.boardNewPostButton),
     rule("board image filter", SELECTORS.boardImageToggle, SELECTORS.boardImageToggle),
     rule("board view switch", SELECTORS.boardViewToggle, SELECTORS.boardViewToggle),
@@ -322,6 +335,7 @@
     accessParts,
     avatarMenuParts,
     boardHeaderParts,
+    boardLayoutParts,
     threadParts,
     mobileNavigationParts,
     messagesParts,
@@ -430,10 +444,13 @@
   }
 
   function pageChromeParts(scope = document) {
+    const element = scope.documentElement || scope.querySelector("html");
     const viewportStripes = scope.querySelector(SELECTORS.viewportStripes);
     const stripeStyle = viewportStripes ? window.getComputedStyle(viewportStripes) : null;
     const stripeBackground = stripeStyle?.backgroundImage || "";
     return {
+      uiMode: element?.getAttribute("data-ui-mode") || "",
+      headerDrawerBar: scope.querySelector(SELECTORS.headerDrawerBar),
       viewportStripes,
       stripeBackground,
       stripesActive: !!viewportStripes && stripeBackground !== "none",
@@ -597,12 +614,14 @@
 
   function boardHeaderParts(scope = document) {
     const header = scope.querySelector(SELECTORS.boardHeader);
-    const titleRow = scope.querySelector(SELECTORS.boardTitleRow);
-    const titleLink = scope.querySelector(SELECTORS.boardTitleLink);
-    const actions = scope.querySelector(SELECTORS.boardTitleActions);
+    const stickyTitleRow = scope.querySelector(SELECTORS.boardStickyTitleRow);
+    const titleRow = scope.querySelector(SELECTORS.boardTitleRow) || stickyTitleRow;
+    const titleLink = scope.querySelector(SELECTORS.boardTitleLink) || titleRow?.querySelector("a.title-link") || null;
+    const actions = scope.querySelector(SELECTORS.boardTitleActions) || titleRow?.querySelector(".title-actions") || null;
     return {
       header,
       titleRow,
+      stickyTitleRow,
       titleLink,
       actions,
       searchButton: scope.querySelector(SELECTORS.boardSearchButton),
@@ -619,6 +638,16 @@
       pagers: Array.from(scope.querySelectorAll(SELECTORS.boardPager)),
       mobileBottomNav: scope.querySelector(SELECTORS.mobileBottomNav),
       stickyTitle: !!titleRow && window.getComputedStyle(titleRow).position === "sticky",
+    };
+  }
+
+  function boardLayoutParts(scope = document) {
+    return {
+      layout: scope.querySelector(SELECTORS.boardLayout),
+      main: scope.querySelector(SELECTORS.boardMain),
+      sideScope: scope.querySelector(SELECTORS.boardSideScope),
+      toolbar: scope.querySelector(SELECTORS.boardToolbar),
+      searchForm: scope.querySelector(SELECTORS.boardSearchForm),
     };
   }
 
@@ -1021,6 +1050,8 @@
         loginLinks: access.loginLinks.length,
       },
       pageChrome: {
+        uiMode: pageChrome.uiMode,
+        hasHeaderDrawerBar: !!pageChrome.headerDrawerBar,
         hasViewportStripes: !!pageChrome.viewportStripes,
         stripeBackground: pageChrome.stripeBackground,
         stripesActive: pageChrome.stripesActive,
